@@ -4,11 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>云盘 — Infinity.Inc</title>
-<meta name="description" content="Infinity Cloud 在桌面上显示的同一个云盘，从同一批 release 里读出来。">
+<meta name="description" content="与桌面端无限云盘（Infinity Cloud）所显示的同一个云盘，从同一批发布中读取。">
+<!-- site-seo: hreflang + open graph -->
+<link rel="canonical" href="https://zssx-2026.github.io/cn/cloud/">
+<link rel="alternate" hreflang="en" href="https://zssx-2026.github.io/cloud/">
+<link rel="alternate" hreflang="zh-CN" href="https://zssx-2026.github.io/cn/cloud/">
+<link rel="alternate" hreflang="x-default" href="https://zssx-2026.github.io/cloud/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Infinity.Inc">
+<meta property="og:title" content="云盘 — Infinity.Inc">
+<meta property="og:description" content="与桌面端无限云盘（Infinity Cloud）所显示的同一个云盘，从同一批发布中读取。">
+<meta property="og:url" content="https://zssx-2026.github.io/cn/cloud/">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="云盘 — Infinity.Inc">
+<meta name="twitter:description" content="与桌面端无限云盘（Infinity Cloud）所显示的同一个云盘，从同一批发布中读取。">
+<script src="../../assets/theme.js"></script>
 <link rel="stylesheet" href="../../assets/site.css">
 <script src="../../assets/guard.js"></script>
-  <link rel="stylesheet" href="/infinity/assets/verify.css">
-  <script src="/infinity/assets/verify.js"></script>
+  <link rel="stylesheet" href="/assets/verify.css">
+  <script src="/assets/verify.js"></script>
 </head>
 <body>
 <main id="app">
@@ -33,6 +49,7 @@
   </div>
 </main>
 
+<script src="../../assets/sources.js"></script>
 <script src="../../assets/site.js"></script>
 <script>
 (function () {
@@ -40,6 +57,29 @@
   I.applyTranslations();
   I.nav('/cloud/');
   I.footer();
+
+  /*
+   * The repository list is account data and comes from GitHub, because the
+   * account and token endpoints exist only there; the repository content is
+   * read from Gitee on a Chinese page. The split is stated here rather than
+   * left for the reader to discover.
+   */
+  document.getElementById('app').insertBefore(
+    I.el('p', { class: 'small faint', text: I.t('sourceNote') }),
+    document.getElementById('gate'));
+  var otherSource = (I.sources && typeof I.sources.other === 'function') ? I.sources.other() : null;
+  if (I.lang() === 'zh' && otherSource) {
+    document.getElementById('app').insertBefore(
+      I.el('p', { class: 'small faint' }, [
+        I.t('giteePendingNote') + ' ',
+        I.el('a', {
+          class: 'github-exit',
+          href: otherSource.web, target: '_blank', rel: 'noopener',
+          text: I.t('giteePendingLink')
+        })
+      ]),
+      document.getElementById('gate'));
+  }
 
   var gate = document.getElementById('gate');
   var view = document.getElementById('view');
@@ -101,7 +141,7 @@
       tree.appendChild(I.el('div', { class: 'note warn', text: I.t('noManifest') }));
       tree.appendChild(I.el('p', { class: 'small muted' }, [
         I.t('repoItself') + ' ',
-        I.link('https://github.com/zssx-2026/' + loaded.repo.name, 'zssx-2026/' + loaded.repo.name)
+        I.link(I.source().web + '/' + loaded.repo.name, I.source().owner + '/' + loaded.repo.name)
       ]));
       return;
     }
@@ -143,7 +183,7 @@
         if (Array.isArray(parts) && parts.length && parts[0].asset) {
           // The manifest names the repository, the release and the asset, so
           // the download URL is built from those rather than searched for.
-          var href = 'https://github.com/zssx-2026/' + parts[0].repo +
+          var href = I.source().web + '/' + parts[0].repo +
             '/releases/download/' + parts[0].release + '/' + encodeURIComponent(parts[0].asset);
           cell.appendChild(I.el('a', {
             class: 'btn small ghost', href: href, text: I.t('downloadAction')

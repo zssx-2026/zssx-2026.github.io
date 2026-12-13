@@ -558,13 +558,12 @@
     var payload = { email: address, code: code, ts: ts };
     var text = canonical(payload);
     var signature = await signText(account.keys.priv, text);
-    var subject = 'Infinity.Inc email verification code';
-    var body = 'Infinity.Inc email verification' + String.fromCharCode(10, 10)
-      + 'Address: ' + address + String.fromCharCode(10)
-      + 'Code: ' + code + String.fromCharCode(10)
-      + 'Issued: ' + new Date(ts).toISOString() + String.fromCharCode(10, 10)
-      + 'Send this message to yourself (or to a helper you trust), then paste the code back on the sign-up page. '
-      + 'There is no Infinity server: the code only proves the message arrived, so the site marks it self-attested and signs it locally.';
+    var subject = tr('mailSubject');
+    var body = tr('mailBodyTitle') + String.fromCharCode(10, 10)
+      + tr('mailAddressLabel') + address + String.fromCharCode(10)
+      + tr('mailCodeLabel') + code + String.fromCharCode(10)
+      + tr('mailIssuedLabel') + new Date(ts).toISOString() + String.fromCharCode(10, 10)
+      + tr('mailBodyNote');
     var mailto = 'mailto:' + encodeURIComponent(address) + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
     account.email.pending = { code: code, ts: ts, payload: payload, signature: signature };
     await save();
@@ -586,7 +585,7 @@
     account.email.verifiedAt = new Date(clock()).toISOString();
     account.email.selfAttest = {
       payload: pending.payload, alg: 'Ed25519', spki: account.keys.pub, sig: pending.signature,
-      note: 'No server can check this by design; it is a local self-attestation whose signature a product can verify offline.'
+      note: tr('selfAttestNote')
     };
     account.email.evidence = { source: 'mailto self-attestation', selfAttested: true };
     delete account.email.pending;
@@ -821,7 +820,7 @@
       apps: account.apps || {},
       publicKey: account.keys ? { alg: 'Ed25519', spki: account.keys.pub } : null,
       targetPath: PRODUCT_FILE_HINT,
-      note: 'Written by the reader from the Infinity.Inc account page. Products read it offline; nothing here is sent to Infinity.'
+      note: tr('productNote')
     };
     var text = canonical(snapshot);
     snapshot.signature = { alg: 'Ed25519', spki: account.keys.pub, value: await signText(account.keys.priv, text) };
@@ -928,7 +927,39 @@
       gistPat: 'Your own GitHub token (sync only, off by default)', gistPush: 'Sync to a private Gist (ciphertext only)', gistPull: 'Pull from the Gist', gistNote: 'Optional: with no token everything stays local; only the encrypted vault is uploaded, so GitHub never sees the plaintext.'
     }
   };
+  /*
+   * The visible text the module writes into payloads the reader carries
+   * themselves: the mail draft, the product file and the Gist description.
+   * Everything else on the account pages is in the S table above.
+   */
+  Object.assign(S.en, {
+    mailSubject: 'Infinity.Inc email verification code',
+    mailBodyTitle: 'Infinity.Inc email verification',
+    mailAddressLabel: 'Address: ',
+    mailCodeLabel: 'Code: ',
+    mailIssuedLabel: 'Issued: ',
+    mailBodyNote: 'Send this message to yourself (or to a helper you trust), then paste the code back on the sign-up page. There is no Infinity server: the code only proves the message arrived, so the site marks it self-attested and signs it locally.',
+    selfAttestNote: 'No server can check this by design; it is a local self-attestation whose signature a product can verify offline.',
+    productNote: 'Written by the reader from the Infinity.Inc account page. Products read it offline; nothing here is sent to Infinity.',
+    gistDescription: 'Infinity.Inc account (encrypted vault)'
+  });
+  Object.assign(S.zh, {
+    mailSubject: 'Infinity.Inc 邮箱验证码',
+    mailBodyTitle: 'Infinity.Inc 邮箱验证',
+    mailAddressLabel: '地址：',
+    mailCodeLabel: '验证码：',
+    mailIssuedLabel: '签发时间：',
+    mailBodyNote: '把这条消息发给你自己（或你信任的帮手），然后回到注册页把验证码粘回来。本站没有 Infinity 服务器：验证码只证明这条消息送到了，所以站点把它记为本地自证并在本地签名。',
+    selfAttestNote: '按设计没有服务器能核验这一点；这是一次本地自证，产品可以离线验证它的签名。',
+    productNote: '由读者在 Infinity.Inc 账户页写出。产品离线读取它；这里的内容不会发送给 Infinity。',
+    gistDescription: 'Infinity.Inc 账户（加密库）'
+  });
+
   function lang() {
+    if (typeof window !== 'undefined' && window.INFINITY && window.INFINITY.i18n && window.INFINITY.i18n.lang) {
+      return window.INFINITY.i18n.lang();
+    }
+    if (typeof location !== 'undefined' && /(^|\/)cn(\/|$)/.test(String(location.pathname || ''))) return 'zh';
     var l = (typeof document !== 'undefined' && document.documentElement.getAttribute('lang')) || 'en';
     return String(l).toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en';
   }
@@ -1334,7 +1365,7 @@
     if (!personalToken) return { ok: false, reason: 'no-token' };
     var id = gistId || (function () { try { return store.getItem('inc.account.gist'); } catch (e) { return null; } })();
     var body = JSON.stringify({
-      description: 'Infinity.Inc account (encrypted vault)',
+      description: tr('gistDescription'),
       public: false,
       files: { 'infinity-account.encrypted.json': { content: blob } }
     });
